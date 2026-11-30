@@ -1,0 +1,5 @@
+variant,macro_f1,acc,transition_acc,onset_delay,switches_per_min
+argmax,96.796,97.229,90.044,1.0,61.438
+prob_avg_10,96.582,96.984,83.824,5.6,34.392
+debounce_5,96.603,97.009,84.416,5.0,36.027
+hmm_0.99,96.71,97.126,87.481,2.5,51.531

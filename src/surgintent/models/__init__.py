@@ -26,7 +26,8 @@ def build_model(cfg: dict, window: int) -> nn.Module:
     features = cfg.pop("features", None)
     lift = None
     if features and list(features) != ["raw"]:
-        lift = FeatureLift(features, force_scale=cfg.pop("force_scale", 2.0))
+        lift = FeatureLift(features, force_scale=cfg.pop("force_scale", 2.0),
+                           rule_dropout=cfg.pop("rule_dropout", 0.0))
         cfg["input_size"] = lift.out_dim
     if name == "mlp":
         cfg["window"] = window

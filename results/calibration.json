@@ -1,0 +1,52 @@
+{
+  "runs": "runs/benchmark/fusion",
+  "per_fold": [
+    {
+      "fold": 0,
+      "temperature": 0.47908005118370056,
+      "ece_raw": 4.404765839032108,
+      "ece_calibrated": 2.8646126058003105,
+      "nll_raw": 0.21351540088653564,
+      "nll_calibrated": 0.3043751120567322
+    },
+    {
+      "fold": 1,
+      "temperature": 0.8208090662956238,
+      "ece_raw": 3.5520857849253336,
+      "ece_calibrated": 1.5890388526005625,
+      "nll_raw": 0.24992205202579498,
+      "nll_calibrated": 0.2486848682165146
+    },
+    {
+      "fold": 2,
+      "temperature": 0.8798792362213135,
+      "ece_raw": 3.462168600240406,
+      "ece_calibrated": 0.9278303902823068,
+      "nll_raw": 0.18041783571243286,
+      "nll_calibrated": 0.16912144422531128
+    },
+    {
+      "fold": 3,
+      "temperature": 0.8053283095359802,
+      "ece_raw": 5.706234543807072,
+      "ece_calibrated": 2.062148534309497,
+      "nll_raw": 0.06501056998968124,
+      "nll_calibrated": 0.02742495946586132
+    },
+    {
+      "fold": 4,
+      "temperature": 0.8139250874519348,
+      "ece_raw": 3.929647230566317,
+      "ece_calibrated": 0.9454636595260966,
+      "nll_raw": 0.21668002009391785,
+      "nll_calibrated": 0.21382692456245422
+    }
+  ],
+  "mean": {
+    "temperature": 0.76,
+    "ece_raw": 4.211,
+    "ece_calibrated": 1.678,
+    "nll_raw": 0.185,
+    "nll_calibrated": 0.193
+  }
+}

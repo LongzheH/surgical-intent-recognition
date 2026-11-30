@@ -1,0 +1,101 @@
+model,seed,fold,test_set,acc,macro_f1
+"Rule (dominant axis, 0.5 N)",,0,full,90.50685690613382,86.92449821386352
+"Rule (dominant axis, 0.5 N)",,0,clean,92.13662439528704,89.36882180107033
+"Rule (dominant axis, 0.5 N)",,1,full,93.89044135347002,88.89228085922731
+"Rule (dominant axis, 0.5 N)",,1,clean,93.89044135347002,88.89228085922731
+"Rule (dominant axis, 0.5 N)",,2,full,89.80997584003015,85.85551090475806
+"Rule (dominant axis, 0.5 N)",,2,clean,89.80997584003015,85.85551090475806
+"Rule (dominant axis, 0.5 N)",,3,full,93.68597394534302,91.20246699950074
+"Rule (dominant axis, 0.5 N)",,3,clean,93.68597394534302,91.20246699950074
+"Rule (dominant axis, 0.5 N)",,4,full,92.78100046250634,89.0064952890863
+"Rule (dominant axis, 0.5 N)",,4,clean,93.5463940360101,90.08837405789177
+DualBranch-Fusion + features,0.0,0,full,97.03127437846678,96.18498156287544
+DualBranch-Fusion + features,0.0,0,clean,98.95267366007967,98.61978732708694
+DualBranch-Fusion + features,0.0,1,full,95.42110165677624,95.01775750598759
+DualBranch-Fusion + features,0.0,1,clean,95.42110165677624,95.01775750598759
+DualBranch-Fusion + features,0.0,2,full,97.36182267838683,97.21262145681739
+DualBranch-Fusion + features,0.0,2,clean,97.36182267838683,97.21262145681739
+DualBranch-Fusion + features,0.0,3,full,99.87422258855266,99.8698561590729
+DualBranch-Fusion + features,0.0,3,clean,99.87422258855266,99.8698561590729
+DualBranch-Fusion + features,0.0,4,full,96.73347932931009,95.77541774879094
+DualBranch-Fusion + features,0.0,4,clean,97.68073535669113,97.04434762067581
+DualBranch-Fusion + features,1.0,0,full,96.96133339789424,96.09920154157223
+DualBranch-Fusion + features,1.0,0,clean,98.87963051405518,98.52817888980215
+DualBranch-Fusion + features,1.0,1,full,95.31016149120329,95.20050864996821
+DualBranch-Fusion + features,1.0,1,clean,95.31016149120329,95.20050864996821
+DualBranch-Fusion + features,1.0,2,full,97.5371680859935,97.41705747669408
+DualBranch-Fusion + features,1.0,2,clean,97.5371680859935,97.41705747669408
+DualBranch-Fusion + features,1.0,3,full,99.85495455956497,99.85318343732516
+DualBranch-Fusion + features,1.0,3,clean,99.85495455956497,99.85318343732516
+DualBranch-Fusion + features,1.0,4,full,96.6621530505915,95.67120723886052
+DualBranch-Fusion + features,1.0,4,clean,97.60612719525771,96.93702517758638
+DualBranch-Fusion + features,2.0,0,full,96.89246843240741,96.02322059650173
+DualBranch-Fusion + features,2.0,0,clean,98.80771110873877,98.43915495162533
+DualBranch-Fusion + features,2.0,1,full,94.68062838184349,94.41330437709162
+DualBranch-Fusion + features,2.0,1,clean,94.68062838184349,94.41330437709162
+DualBranch-Fusion + features,2.0,2,full,97.16820022503613,97.0472362081898
+DualBranch-Fusion + features,2.0,2,clean,97.16820022503613,97.0472362081898
+DualBranch-Fusion + features,2.0,3,full,99.8597715668119,99.8530803817146
+DualBranch-Fusion + features,2.0,3,clean,99.8597715668119,99.8530803817146
+DualBranch-Fusion + features,2.0,4,full,96.28211772179408,95.06109278898674
+DualBranch-Fusion + features,2.0,4,clean,97.20860558512034,96.30589516667098
+"TCN + features, tuned",0.0,0,full,97.03396441618112,96.1816472134613
+"TCN + features, tuned",0.0,0,clean,98.95548301184985,98.61875307592175
+"TCN + features, tuned",0.0,1,full,94.98623713983693,94.77820926439561
+"TCN + features, tuned",0.0,1,clean,94.98623713983693,94.77820926439561
+"TCN + features, tuned",0.0,2,full,97.55201818566051,97.44041026077267
+"TCN + features, tuned",0.0,2,clean,97.55201818566051,97.44041026077267
+"TCN + features, tuned",0.0,3,full,99.88599749515623,99.88114320760106
+"TCN + features, tuned",0.0,3,clean,99.88599749515623,99.88114320760106
+"TCN + features, tuned",0.0,4,full,96.68555698579604,95.69946130874538
+"TCN + features, tuned",0.0,4,clean,97.63060799822806,96.96725909971023
+"TCN + features, tuned",1.0,0,full,96.99415185800905,96.12861856599089
+"TCN + features, tuned",1.0,0,clean,98.9139046056513,98.56166840579147
+"TCN + features, tuned",1.0,1,full,95.59536144515265,95.43740203940919
+"TCN + features, tuned",1.0,1,clean,95.59536144515265,95.43740203940919
+"TCN + features, tuned",1.0,2,full,97.4257923384909,97.28785583584487
+"TCN + features, tuned",1.0,2,clean,97.4257923384909,97.28785583584487
+"TCN + features, tuned",1.0,3,full,99.81053104828781,99.79025443688556
+"TCN + features, tuned",1.0,3,clean,99.81053104828781,99.79025443688556
+"TCN + features, tuned",1.0,4,full,96.72177736170782,95.7597526593965
+"TCN + features, tuned",1.0,4,clean,97.66849495520596,97.02694362572949
+"TCN + features, tuned",2.0,0,full,97.03557843880971,96.1848874654271
+"TCN + features, tuned",2.0,0,clean,98.95773049326598,98.62150846485204
+"TCN + features, tuned",2.0,1,full,95.40069285273216,95.17779791595416
+"TCN + features, tuned",2.0,1,clean,95.40069285273216,95.17779791595416
+"TCN + features, tuned",2.0,2,full,97.45377906478642,97.32539354395145
+"TCN + features, tuned",2.0,2,clean,97.45377906478642,97.32539354395145
+"TCN + features, tuned",2.0,3,full,99.8538841135101,99.84245015241709
+"TCN + features, tuned",2.0,3,clean,99.8538841135101,99.84245015241709
+"TCN + features, tuned",2.0,4,full,96.66549646990644,95.69651977649441
+"TCN + features, tuned",2.0,4,clean,97.6096244528249,96.96417378151384
+"TCN + features, tuned, cleaned training data",0.0,0,full,97.00975407675216,96.15219555655517
+"TCN + features, tuned, cleaned training data",0.0,0,clean,98.9301988459183,98.58639463456072
+"TCN + features, tuned, cleaned training data",0.0,1,full,95.25940113242697,95.09493460797867
+"TCN + features, tuned, cleaned training data",0.0,1,clean,95.25940113242697,95.09493460797867
+"TCN + features, tuned, cleaned training data",0.0,2,full,97.50689672897998,97.39020928944478
+"TCN + features, tuned, cleaned training data",0.0,2,clean,97.50689672897998,97.39020928944478
+"TCN + features, tuned, cleaned training data",0.0,3,full,99.89402584056776,99.89025751670611
+"TCN + features, tuned, cleaned training data",0.0,3,clean,99.89402584056776,99.89025751670611
+"TCN + features, tuned, cleaned training data",0.0,4,full,96.69670171684582,95.71879059323717
+"TCN + features, tuned, cleaned training data",0.0,4,clean,97.64226552345202,96.986972460063
+"TCN + features, tuned, cleaned training data",1.0,0,full,96.97155554120869,96.10094292185089
+"TCN + features, tuned, cleaned training data",1.0,0,clean,98.89030605078185,98.5310476304699
+"TCN + features, tuned, cleaned training data",1.0,1,full,95.74554931081039,95.70243651434157
+"TCN + features, tuned, cleaned training data",1.0,1,clean,95.74554931081039,95.70243651434157
+"TCN + features, tuned, cleaned training data",1.0,2,full,96.30803675970824,95.90488274040662
+"TCN + features, tuned, cleaned training data",1.0,2,clean,96.30803675970824,95.90488274040662
+"TCN + features, tuned, cleaned training data",1.0,3,full,99.90633597019878,99.8990109457916
+"TCN + features, tuned, cleaned training data",1.0,3,clean,99.90633597019878,99.8990109457916
+"TCN + features, tuned, cleaned training data",1.0,4,full,96.73515103896754,95.77978694790615
+"TCN + features, tuned, cleaned training data",1.0,4,clean,97.68248398547472,97.04875523542927
+"TCN + features, tuned, cleaned training data",2.0,0,full,97.03450242372398,96.18177160926045
+"TCN + features, tuned, cleaned training data",2.0,0,clean,98.95604488220387,98.61818973300684
+"TCN + features, tuned, cleaned training data",2.0,1,full,96.53050331250589,96.3357434101826
+"TCN + features, tuned, cleaned training data",2.0,1,clean,96.53050331250589,96.3357434101826
+"TCN + features, tuned, cleaned training data",2.0,2,full,97.58114722731504,97.47641203464596
+"TCN + features, tuned, cleaned training data",2.0,2,clean,97.58114722731504,97.47641203464596
+"TCN + features, tuned, cleaned training data",2.0,3,full,99.80946060223295,99.78694290204963
+"TCN + features, tuned, cleaned training data",2.0,3,clean,99.80946060223295,99.78694290204963
+"TCN + features, tuned, cleaned training data",2.0,4,full,96.78363061903408,95.85742420844038
+"TCN + features, tuned, cleaned training data",2.0,4,clean,97.733194220199,97.12749720080305

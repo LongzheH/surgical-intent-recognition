@@ -101,6 +101,99 @@ SEARCH = {
     },
 }
 
+# Round-3 search on the feature model, scored on the validation recordings of ALL 5 folds
+# (less selection noise than folds 0-2); the test folds are never evaluated.
+FUSION_FEAT = FEATURE_MODELS["fusion"]
+
+
+def _fusion(**kw):
+    return [_m("dualbranch_fusion", kw.pop("hidden", 128), features=FEAT, **kw), NOAUG]
+
+
+# teachers are the 5-fold benchmark checkpoints of the same fold (trained on the same split)
+KD = "train.distill_teachers={}"
+TEACHER_FUSION = "['runs/benchmark/fusion/fold{fold}/model.pt']"
+TEACHERS2 = "['runs/benchmark/fusion/fold{fold}/model.pt', 'runs/benchmark/tcn/fold{fold}/model.pt']"
+
+SEARCH5 = {
+    "search3": {
+        "base": FUSION_FEAT,
+        "base_seed1": FUSION_FEAT + ["seed=1"],
+        "aux_50_100": _fusion(num_aux=2) + ["data.aux_horizons=[50, 100]"],
+        "aux_25_50": _fusion(num_aux=2) + ["data.aux_horizons=[25, 50]"],
+        "aux_50_100_w1": _fusion(num_aux=2) + ["data.aux_horizons=[50, 100]", "train.aux_weight=1.0"],
+        "rule_dropout_03": _fusion(rule_dropout=0.3),
+        "rule_dropout_05": _fusion(rule_dropout=0.5),
+        "label_smooth_0": FUSION_FEAT + ["train.label_smoothing=0.0"],
+        "label_smooth_01": FUSION_FEAT + ["train.label_smoothing=0.1"],
+        "dropout_01": _fusion(dropout=0.1),
+        "dropout_03": _fusion(dropout=0.3),
+        "lr_5e-4": FUSION_FEAT + ["train.lr=5.0e-4"],
+        "lr_2e-3": FUSION_FEAT + ["train.lr=2.0e-3"],
+        "wd_1e-3": FUSION_FEAT + ["train.weight_decay=1.0e-3"],
+        "hidden_192": _fusion(hidden=192),
+        "no_class_balance": FUSION_FEAT + ["train.class_balance=false"],
+        "median_1": FUSION_FEAT + ["data.preprocess.median_kernel=1"],
+        "median_5": FUSION_FEAT + ["data.preprocess.median_kernel=5"],
+        "transformer_3l": _fusion(transformer_layers=3),
+        "conv_kernel_9": _fusion(conv_kernel=9),
+    },
+    # round 4: (a) distil the large models into 1 kHz-capable students, (b) give the strongest
+    # baseline (TCN) a comparable tuning budget so the final comparison stays fair
+    "search4": {
+        "mlp_base": FEATURE_MODELS["mlp"],
+        "mlp_kd_fusion_tcn": FEATURE_MODELS["mlp"] + [KD.format(TEACHERS2)],
+        "mlp_kd_fusion": FEATURE_MODELS["mlp"] + [KD.format(TEACHER_FUSION)],
+        "mlp_kd_fusion_tcn_T4": FEATURE_MODELS["mlp"] + [KD.format(TEACHERS2), "train.distill_temperature=4.0"],
+        "tcn_kd_fusion_tcn": FEATURE_MODELS["tcn"] + [KD.format(TEACHERS2)],
+        "tcn_base": FEATURE_MODELS["tcn"],
+        "tcn_lr_5e-4": FEATURE_MODELS["tcn"] + ["train.lr=5.0e-4"],
+        "tcn_lr_2e-3": FEATURE_MODELS["tcn"] + ["train.lr=2.0e-3"],
+        "tcn_dropout_01": [_m("tcn", 64, features=FEAT, dropout=0.1), NOAUG],
+        "tcn_dropout_03": [_m("tcn", 64, features=FEAT, dropout=0.3), NOAUG],
+        "tcn_hidden_128": [_m("tcn", 128, features=FEAT), NOAUG],
+        "tcn_levels_5": [_m("tcn", 64, features=FEAT, levels=5), NOAUG],
+        "tcn_label_smooth_0": FEATURE_MODELS["tcn"] + ["train.label_smoothing=0.0"],
+    },
+    # round 5: training-seed noise with the validation split held fixed (data.val_seed=0),
+    # to tell whether the best round-3 candidate (weight decay 1e-3) is a real improvement
+    "search5": {
+        **{f"base_seed{s}": FUSION_FEAT + [f"seed={s}", "data.val_seed=0"] for s in (1, 2)},
+        **{f"wd_1e-3_seed{s}": FUSION_FEAT + ["train.weight_decay=1.0e-3", f"seed={s}", "data.val_seed=0"]
+           for s in (1, 2)},
+    },
+    # round 6: combine the best TCN options, replicate with fixed validation split, small MLP budget
+    "search6": {
+        "tcn_lr2e-3_do03": [_m("tcn", 64, features=FEAT, dropout=0.3), NOAUG, "train.lr=2.0e-3"],
+        "tcn_lr2e-3_do03_ls0": [_m("tcn", 64, features=FEAT, dropout=0.3), NOAUG, "train.lr=2.0e-3",
+                                "train.label_smoothing=0.0"],
+        "tcn_lr3e-3": FEATURE_MODELS["tcn"] + ["train.lr=3.0e-3"],
+        **{f"tcn_lr2e-3_seed{s}": FEATURE_MODELS["tcn"] + ["train.lr=2.0e-3", f"seed={s}", "data.val_seed=0"]
+           for s in (1, 2)},
+        **{f"tcn_base_seed{s}": FEATURE_MODELS["tcn"] + [f"seed={s}", "data.val_seed=0"] for s in (1, 2)},
+        "mlp_lr2e-3": FEATURE_MODELS["mlp"] + ["train.lr=2.0e-3"],
+        "mlp_dropout03": [_m("mlp", 256, features=FEAT, dropout=0.3), NOAUG],
+        "fusion_wd1e-3_lr2e-3": FUSION_FEAT + ["train.weight_decay=1.0e-3", "train.lr=2.0e-3"],
+    },
+    # round 7: replicate the two best single-seed TCN configurations before choosing (winner's curse)
+    "search7": {
+        **{f"tcn_lr3e-3_seed{s}": FEATURE_MODELS["tcn"] + ["train.lr=3.0e-3", f"seed={s}", "data.val_seed=0"]
+           for s in (1, 2)},
+        **{f"tcn_lr2e-3_do03_seed{s}": [_m("tcn", 64, features=FEAT, dropout=0.3), NOAUG, "train.lr=2.0e-3",
+                                        f"seed={s}", "data.val_seed=0"] for s in (1, 2)},
+    },
+}
+
+FINAL2 = {
+    "tcn_tuned": FEATURE_MODELS["tcn"] + ["train.lr=3.0e-3"],   # best 3-seed validation mean (96.97)
+    "fusion": FUSION_FEAT,
+    "tcn": FEATURE_MODELS["tcn"],
+    "mlp": FEATURE_MODELS["mlp"],
+}
+
+# recordings whose force contradicts the label on ~100 % of active frames (results/label_audit.csv)
+EXCLUDE = "data.exclude_train=['session1/Z-/z-8', 'session1/X+/labeled_y-4']"
+
 SESSIONS = {"s1_to_s2": ("data/raw/session1", "data/raw/session2"),
             "s2_to_s1": ("data/raw/session2", "data/raw/session1")}
 
@@ -138,6 +231,28 @@ def jobs_for(suite: str):
             if v == "rule" and s > 0:
                 continue
             yield f"{suite}/{d}_{v}/seed{s}", ov + _cross(d, s)
+    elif suite == "final2":
+        # one-shot test evaluation of the configurations chosen on validation data (rounds 3-7),
+        # 5 folds x 3 training seeds with the validation split held fixed
+        for (m, ov), s, f in itertools.product(FINAL2.items(), range(3), range(5)):
+            yield f"{suite}/{m}_seed{s}/fold{f}", ov + [f"data.fold={f}", f"seed={s}", "data.val_seed=0"]
+        for d, s in itertools.product(SESSIONS, range(2)):
+            yield f"cross_session/{d}_tcn_tuned/seed{s}", FINAL2["tcn_tuned"] + _cross(d, s)
+    elif suite == "clean_train":
+        # data-centric experiment: same as final2/tcn_tuned but without the two recordings whose forces
+        # contradict their label (scripts/audit_labels.py); test folds unchanged
+        for s, f in itertools.product(range(3), range(5)):
+            yield (f"{suite}/tcn_tuned_seed{s}/fold{f}",
+                   FINAL2["tcn_tuned"] + [f"data.fold={f}", f"seed={s}", "data.val_seed=0", EXCLUDE])
+    elif suite == "rule_dropout_cross":
+        # pre-declared hypothesis test (not used for selection): does hiding the rule feature during
+        # training reduce the session-specific shortcut seen in cross-session transfer?
+        ov = [_m("dualbranch_fusion", 128, features=FEAT, rule_dropout=0.5), NOAUG]
+        for d, s in itertools.product(SESSIONS, range(2)):
+            yield f"cross_session/{d}_fusion_rule_dropout05/seed{s}", ov + _cross(d, s)
+    elif suite in SEARCH5:
+        for (v, ov), f in itertools.product(SEARCH5[suite].items(), range(5)):
+            yield f"{suite}/{v}/fold{f}", ov + [f"data.fold={f}", "eval_test=false"]
     elif suite in SEARCH:
         # selection on the validation recordings only; the test fold is never evaluated
         for (v, ov), f in itertools.product(SEARCH[suite].items(), range(3)):

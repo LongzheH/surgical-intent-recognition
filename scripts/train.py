@@ -40,7 +40,15 @@ def split_recordings(cfg):
         train_pool, test = kfold_split(pool, d["k_folds"], d["fold"], seed=d.get("split_seed", 0))
     else:
         train_pool, test = load_session(ROOT / d["train_root"]), load_session(ROOT / d["test_root"])
-    train_recs, val_recs = split_by_recording(train_pool, d["val_per_class"], seed=cfg["seed"])
+    # val_seed decouples the validation split from the training seed (defaults to the training seed)
+    train_recs, val_recs = split_by_recording(train_pool, d["val_per_class"], seed=d.get("val_seed", cfg["seed"]))
+    # data cleaning: drop recordings flagged by scripts/audit_labels.py from training/validation only,
+    # AFTER splitting so that every fold keeps exactly the same test (and remaining val) recordings
+    excl = set(d.get("exclude_train", []))
+    if excl:
+        key = lambda r: f"{r.session}/{r.folder}/{r.name}"  # noqa: E731
+        train_recs = [r for r in train_recs if key(r) not in excl]
+        val_recs = [r for r in val_recs if key(r) not in excl]
     return train_recs, val_recs, test
 
 
@@ -48,8 +56,9 @@ def build_datasets(cfg, device):
     d = cfg["data"]
     train_recs, val_recs, test_recs = split_recordings(cfg)
     pre = Preprocessor(**d["preprocess"]).fit(np.concatenate([r.forces for r in train_recs]))
-    mk = lambda recs, s: WindowDataset(recs, pre, d["window"], d["horizon"], s, device)  # noqa: E731
-    return pre, mk(train_recs, d["train_stride"]), mk(val_recs, d["val_stride"]), mk(test_recs, d["test_stride"])
+    aux = tuple(d.get("aux_horizons", ()))
+    mk = lambda recs, s, a=(): WindowDataset(recs, pre, d["window"], d["horizon"], s, device, a)  # noqa: E731
+    return pre, mk(train_recs, d["train_stride"], aux), mk(val_recs, d["val_stride"]), mk(test_recs, d["test_stride"])
 
 
 def run(cfg: dict, out_dir: Path) -> dict:
@@ -79,7 +88,11 @@ def run(cfg: dict, out_dir: Path) -> dict:
     log(f"model={cfg['model']['name']} params={n_params:,}")
 
     t0 = time.time()
-    info = train(model, tr, va, TrainConfig(**cfg["train"]), AugmentConfig(**cfg["augment"]), log=log)
+    tcfg = dict(cfg["train"])
+    # teacher paths may contain {fold} so one suite definition serves every fold
+    tcfg["distill_teachers"] = tuple(str(ROOT / p.format(fold=cfg["data"].get("fold", 0)))
+                                     for p in tcfg.get("distill_teachers", ()))
+    info = train(model, tr, va, TrainConfig(**tcfg), AugmentConfig(**cfg["augment"]), log=log)
     train_sec = time.time() - t0
     val_metrics, _ = evaluate_model(model, va, pre)
     result = {"name": cfg["name"], "seed": cfg["seed"], "params": n_params, "train_sec": train_sec,

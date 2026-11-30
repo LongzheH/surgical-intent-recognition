@@ -34,7 +34,12 @@ class TrainConfig:
     w_reg: float = 1.0
     label_smoothing: float = 0.05
     class_balance: bool = True
-    ema_decay: float = 0.0   # >0: validate/keep an exponential moving average of the weights
+    aux_weight: float = 0.5   # weight of the auxiliary future-intent losses (if the model has aux heads)
+    ema_decay: float = 0.0
+    # knowledge distillation: average the softened predictions of these trained checkpoints
+    distill_teachers: tuple = ()
+    distill_temperature: float = 2.0
+    distill_weight: float = 1.0   # >0: validate/keep an exponential moving average of the weights
 
 
 def _lr_lambda(total, warmup):
@@ -44,6 +49,12 @@ def _lr_lambda(total, warmup):
         p = (step - warmup) / max(total - warmup, 1)
         return 0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * p))
     return f
+
+
+def _aux_logits(model):
+    """Auxiliary future-intent logits [B, A, C] stored by the last forward pass, if any."""
+    m = getattr(model, "inner", model)
+    return getattr(m, "aux_logits", None)
 
 
 def train(model, train_ds: WindowDataset, val_ds: WindowDataset, cfg: TrainConfig, aug: AugmentConfig,
@@ -64,14 +75,35 @@ def train(model, train_ds: WindowDataset, val_ds: WindowDataset, cfg: TrainConfi
         from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 
         ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(cfg.ema_decay), use_buffers=True)
+    teachers = []
+    for p in cfg.distill_teachers:
+        t_model, _, t_ck = load_checkpoint(p, dev)
+        if t_ck["data_cfg"]["window"] != train_ds.window:
+            raise ValueError(f"teacher {p} uses window {t_ck['data_cfg']['window']}, student {train_ds.window}")
+        teachers.append(t_model.eval())
+    if teachers:
+        log(f"distilling from {len(teachers)} teacher(s), T={cfg.distill_temperature}")
     best, best_state, bad, history = -1.0, None, 0, []
     for ep in range(1, cfg.epochs + 1):
         model.train()
         t0, tot, n = time.time(), 0.0, 0
-        for x, y_cls, y_reg, _ in train_ds.batches(cfg.batch_size, shuffle=True, aug=aug):
+        for x, y_cls, y_reg, _, y_aux in train_ds.batches(cfg.batch_size, shuffle=True, aug=aug):
             with torch.autocast(device_type=dev.type, dtype=amp_dtype, enabled=amp_dtype is not None):
                 reg, logits = model(x)
             loss, _ = crit(reg, logits, y_reg, y_cls)
+            aux = _aux_logits(model)
+            if aux is not None and y_aux is not None:
+                aux_loss = sum(torch.nn.functional.cross_entropy(aux[:, k].float(), y_aux[:, k], ignore_index=-100,
+                                                                 label_smoothing=cfg.label_smoothing)
+                               for k in range(y_aux.shape[1])) / y_aux.shape[1]
+                loss = loss + cfg.aux_weight * aux_loss
+            if teachers:
+                T = cfg.distill_temperature
+                with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=amp_dtype,
+                                                     enabled=amp_dtype is not None):
+                    p_t = torch.stack([torch.softmax(tm(x)[1].float() / T, 1) for tm in teachers]).mean(0)
+                kd = torch.nn.functional.kl_div(torch.log_softmax(logits.float() / T, 1), p_t, reduction="batchmean")
+                loss = loss + cfg.distill_weight * T * T * kd
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, cfg.grad_clip)

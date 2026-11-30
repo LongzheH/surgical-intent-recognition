@@ -19,7 +19,7 @@ SurgIntent recognises the operator's intent – STOP, X±, Y±, Z± (drill in/ou
 * **Rigorous evaluation** – recording-level stratified 5-fold CV over two recording sessions, a rule baseline and
   five deep baselines under one protocol, paired per-fold tests; model selection on held-out validation recordings.
 * **Full stack** – sensor protocol parser, streaming predictor bit-identical to offline inference, physics-guided
-  re-classification, fail-safe controller, mock robot for hardware-free demos; 44 unit tests and CI.
+  re-classification, fail-safe controller, mock robot for hardware-free demos; 48 unit tests and CI.
 
 ## Results (5-fold recording-level CV)
 

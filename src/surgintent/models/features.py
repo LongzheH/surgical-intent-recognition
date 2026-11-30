@@ -24,8 +24,12 @@ DIMS = {"raw": 6, "dir": 3, "logmag": 1, "rule": 7, "diff": 6, "winnorm": 4}
 
 
 class FeatureLift(nn.Module):
-    def __init__(self, features=("raw",), force_scale: float = 2.0, eps_n: float = 0.1, threshold_n: float = 0.5):
+    def __init__(self, features=("raw",), force_scale: float = 2.0, eps_n: float = 0.1, threshold_n: float = 0.5,
+                 rule_dropout: float = 0.0):
         super().__init__()
+        # probability of hiding the rule one-hot for a whole training window, so the network cannot
+        # rely on the rule alone (counteracts session-specific "override the rule" shortcuts)
+        self.rule_dropout = rule_dropout
         features = list(features)
         if features[0] != "raw":
             features = ["raw"] + [f for f in features if f != "raw"]
@@ -53,7 +57,11 @@ class FeatureLift(nn.Module):
                 pos = torch.gather(f, -1, ax.unsqueeze(-1)).squeeze(-1) > 0
                 lab = 1 + 2 * ax + pos.long()
                 lab = torch.where(a.amax(-1) < self.thr, torch.zeros_like(lab), lab)
-                out.append(nn.functional.one_hot(lab, 7).to(x.dtype))
+                oh = nn.functional.one_hot(lab, 7).to(x.dtype)
+                if self.training and self.rule_dropout > 0:
+                    keep = (torch.rand(oh.shape[0], 1, 1, device=oh.device) >= self.rule_dropout).to(oh.dtype)
+                    oh = oh * keep
+                out.append(oh)
             elif name == "diff":
                 d = torch.diff(x, dim=1, prepend=x[:, :1])
                 out.append(d * 10.0)

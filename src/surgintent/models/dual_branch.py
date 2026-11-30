@@ -57,9 +57,12 @@ class DualBranchNet(nn.Module):
 class DualBranchFusionNet(nn.Module):
     def __init__(self, input_size=6, hidden_dim=128, transformer_layers=2, nhead=4, dropout=0.2,
                  num_classes=7, conv_kernel=5, use_fusion=True, use_conv_stem=True, use_transformer=True,
-                 out_size=6):
+                 out_size=6, num_aux=0):
         super().__init__()
         d = hidden_dim
+        # optional auxiliary heads predicting the intent at future horizons (training-time only)
+        self.num_aux, self.num_classes = num_aux, num_classes
+        self.aux_logits = None
         self.out_size = out_size
         self.use_fusion, self.use_conv_stem, self.use_transformer = use_fusion, use_conv_stem, use_transformer
         self.input_proj = nn.Linear(input_size, d)
@@ -86,6 +89,8 @@ class DualBranchFusionNet(nn.Module):
         if use_fusion:
             self.gate = nn.Sequential(nn.Linear(2 * d, d), nn.Sigmoid())
         self.cls_head = nn.Sequential(nn.LayerNorm(d), nn.Dropout(dropout), nn.Linear(d, num_classes))
+        if num_aux:
+            self.aux_head = nn.Sequential(nn.LayerNorm(2 * d), nn.Dropout(dropout), nn.Linear(2 * d, num_aux * num_classes))
 
     def forward(self, src):
         h = self.input_proj(src)
@@ -107,4 +112,6 @@ class DualBranchFusionNet(nn.Module):
             z = a * z_t + (1 - a) * z_g
         else:
             z = z_t
+        if self.num_aux and self.training:
+            self.aux_logits = self.aux_head(torch.cat([z, z_g], 1)).view(-1, self.num_aux, self.num_classes)
         return reg, self.cls_head(z)

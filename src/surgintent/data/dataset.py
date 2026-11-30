@@ -41,10 +41,14 @@ class WindowDataset:
         horizon: int = 0,
         stride: int = 1,
         device: str | torch.device = "cpu",
+        aux_horizons: tuple[int, ...] = (),
     ):
         self.window, self.horizon = window, horizon
+        # auxiliary targets: intent at t + h for each h (ignore_index -100 past the recording end),
+        # so adding them never changes the set of evaluated windows
+        self.aux_horizons = tuple(int(h) for h in aux_horizons)
         self.reg_offset = max(horizon, 1)
-        xs, ys, raws, starts, rec_ids = [], [], [], [], []
+        xs, ys, raws, starts, rec_ids, ends = [], [], [], [], [], []
         offset = 0
         self.offsets = []
         for k, r in enumerate(recs):
@@ -56,6 +60,7 @@ class WindowDataset:
             t = np.arange(window - 1, T - self.reg_offset, stride)
             starts.append(t + offset)
             rec_ids.append(np.full(len(t), k))
+            ends.append(np.full(T, offset + T - 1))
             self.offsets.append(offset)
             offset += T
         self.recs = recs
@@ -64,6 +69,7 @@ class WindowDataset:
         self.raw = torch.from_numpy(np.concatenate(raws)).to(device)
         self.y = torch.from_numpy(np.concatenate(ys)).to(device)
         self.t = torch.from_numpy(np.concatenate(starts)).to(device)
+        self.rec_end = torch.from_numpy(np.concatenate(ends)).to(device)
         self.active = self.y != 0
         self.device = device
         self._ar = torch.arange(-window + 1, 1, device=device)
@@ -85,6 +91,17 @@ class WindowDataset:
         win_active = self.active[win_idx].all(1)
         return x, y_cls, y_reg, last_raw, win_active
 
+    def aux_labels(self, idx: torch.Tensor) -> torch.Tensor | None:
+        if not self.aux_horizons:
+            return None
+        t = self.t[idx]
+        end = self.rec_end[t]
+        out = []
+        for h in self.aux_horizons:
+            j = t + h
+            out.append(torch.where(j <= end, self.y[torch.minimum(j, end)], torch.full_like(j, -100)))
+        return torch.stack(out, 1)  # [B, A]
+
     def batches(self, batch_size: int, shuffle: bool, aug: AugmentConfig | None = None, generator=None):
         n = len(self)
         order = torch.randperm(n, device=self.device, generator=generator) if shuffle else torch.arange(n, device=self.device)
@@ -93,7 +110,7 @@ class WindowDataset:
             x, y_cls, y_reg, last_raw, win_active = self.gather(idx)
             if aug is not None and aug.enabled:
                 x, y_reg = augment(x, y_reg, win_active & (y_cls != 0), aug, generator)
-            yield x, y_cls, y_reg, last_raw
+            yield x, y_cls, y_reg, last_raw, self.aux_labels(idx)
 
 
 def augment(x, y_reg, gain_mask, cfg: AugmentConfig, generator=None):

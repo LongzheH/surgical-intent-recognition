@@ -1,0 +1,11 @@
+,,acc,acc,macro_f1,macro_f1
+,,mean,std,mean,std
+model,test_set,,,,
+"Rule (dominant axis, 0.5 N)",full,92.13,1.87,88.38,2.07
+"Rule (dominant axis, 0.5 N)",clean,92.61,1.71,89.08,2.0
+DualBranch-Fusion + features,full,97.18,1.6,96.71,1.83
+DualBranch-Fusion + features,clean,97.75,1.67,97.45,1.75
+"TCN + features, tuned",full,97.27,1.53,96.84,1.73
+"TCN + features, tuned",clean,97.85,1.59,97.58,1.64
+"TCN + features, tuned, cleaned training data",full,97.32,1.45,96.88,1.65
+"TCN + features, tuned, cleaned training data",clean,97.89,1.49,97.63,1.55

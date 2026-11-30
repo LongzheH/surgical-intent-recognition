@@ -2,7 +2,7 @@
 
 **Force-based surgeon intention recognition and intent-driven control for robot-assisted orthopedic surgery** · [English](README_EN.md)
 
-![CI](https://img.shields.io/badge/tests-44%20passed-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![CI](https://img.shields.io/badge/tests-48%20passed-brightgreen) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 医生握住机械臂末端手柄拖动器械，系统根据手柄处六维力/力矩时序信号（1 kHz）实时识别操作意图：
 停止、X±、Y±、Z±（进钻/退钻）。识别结果经过物理引导的再分类，驱动 Diana 7 Med 机械臂随动，或沿规划路径做力驱动轨迹跟随。
@@ -18,7 +18,7 @@
 | 🧠 **DualBranch-Fusion** | 因果卷积 Stem + Bi-LSTM 时序分支 + LSTM/Transformer 全局分支 + 门控融合，以不确定性加权的多任务损失同时学习意图分类与交互力预测；5 折交叉验证 **Macro-F1 96.81%，准确率 97.28%** |
 | 📊 **严格评估** | 两个采集会话合并、按整条录制划分的 5 折交叉验证（[协议说明](#评估协议5-折录制级交叉验证)）；规则法与 5 种深度基线使用同一协议，报告均值 ± 标准差与逐折配对检验；模型选择只使用从训练部分划出的验证录制 |
 | ⏱️ **提前预测** | 预测 50 / 100 / 200 ms 之后的意图，深度模型比规则法高 7.5–8.6 个百分点 |
-| 🤖 **完整系统** | 传感器协议解析、与离线推理逐位一致的流式预测器、物理引导再分类、故障安全的随动控制、B 样条力驱动轨迹跟随；`MockRobot` 让整套系统无需硬件即可运行；44 项单元测试与 CI |
+| 🤖 **完整系统** | 传感器协议解析、与离线推理逐位一致的流式预测器、物理引导再分类、故障安全的随动控制、B 样条力驱动轨迹跟随；`MockRobot` 让整套系统无需硬件即可运行；48 项单元测试与 CI |
 
 ## 模型架构
 
@@ -136,7 +136,29 @@ m=\log\left(1+\lVert\mathbf{F}\rVert\right),\qquad
 | 后处理（概率平均 10 帧 + 防抖 5 帧） | 准确率基本不变，**决策切换次数减少 32%**（40.7 → 27.6 次/分钟），起始延迟增加约 9 ms |
 | 力驱动轨迹跟随（回放 + 模拟机械臂） | 完成整条路径，偏离规划路径最大 0.09 mm；松手或 STOP 时冻结 |
 
-### 6. 局限
+### 6. 系统化调参、多种子复核与数据审计
+
+在上述配置之外，又做了 7 轮共 **338 组**实验（[技术报告 §4.8](docs/TECHNICAL_REPORT.md)）。所有选择都只看 5 折的验证录制，选定后才在测试集上评估一次。
+
+**① 单种子调参不可靠。** 固定验证划分、只换训练种子，同一配置的验证 Macro-F1 波动约 0.9 pp。单种子时看起来最好的配置（如权重衰减 1e-3），多种子平均后反而更差。因此最终对比统一采用 **5 折 × 3 个种子**。
+
+**② 给最强基线同等的调参预算。** 两个新方法（多步长辅助任务、规则特征遮蔽）、知识蒸馏以及 13 项常规超参数在验证集上都没有稳定收益。TCN 只调学习率（3e-3）就成为验证集上的最佳模型。最终测试结果：
+
+<p align="center"><img src="docs/figures/final_multiseed.png" width="840"></p>
+
+| 模型（5 折 × 3 种子） | 参数量 | Acc (%) | Macro-F1 (%) | 过渡区 (%) | 调参 TCN 更好的折数、差值、p 值 |
+|---|---|---|---|---|---|
+| 规则法 | 0 | 92.13 ± 1.67 | 88.38 ± 1.85 | 88.03 | 5/5，+8.46 pp，p = 0.001 |
+| MLP + 特征 | 274 k | 97.15 ± 1.61 | 96.75 ± 1.75 | 88.36 | 3/5，+0.09 |
+| TCN + 特征（默认） | 96 k | 97.16 ± 1.61 | 96.73 ± 1.79 | 89.06 | 4/5，+0.11 |
+| DualBranch-Fusion + 特征 | 764 k | 97.18 ± 1.55 | 96.71 ± 1.77 | 88.38 | 4/5，+0.13，p = 0.06 |
+| **TCN + 特征（调参）** | **96 k** | **97.27 ± 1.48** | **96.84 ± 1.67** | **89.86** | – |
+
+所有使用物理先验特征的深度模型都在 96.7–96.8% 之间，网络结构已不是瓶颈；**推荐部署调参后的 TCN**（9.6 万参数，权重见 `checkpoints/tcn_tuned_fold0.pt`）。种子集成（+0.03）与 HMM 解码都没有带来实质提升：HMM 只是另一个延迟与抖动之间的权衡点（切换次数 −16%，过渡区准确率 −2.5 pp）。
+
+**③ 剩余错误来自数据，而不是模型。** 77% 的错误出现在稳态段，且 102 条录制中的 6 条集中了 84% 的错误。不依赖模型的标签审计（[scripts/audit_labels.py](scripts/audit_labels.py)）发现，其中 2 条录制沿标签方向的力在约 100% 的有效帧上都是反向的，疑似放错文件夹或传感器符号有误。排除这 2 条后，测试 Macro-F1 从 96.84% 变为 97.58%；而从训练集中去掉它们几乎没有影响（+0.04），说明模型对少量标签噪声是鲁棒的。主结果始终以完整测试集为准。
+
+### 7. 局限
 
 只用一个会话的数据训练、在另一个会话上测试时，学习方法的泛化不如规则法稳定：两次采集的施力大小相差 2–6 倍，跨轴耦合的方式也不同（[results/cross_session.csv](results/cross_session.csv)）。
 合并多会话数据训练可以解决这一问题；进一步提升需要更多操作者、更多会话的数据，详见[技术报告](docs/TECHNICAL_REPORT.md) §5。
@@ -166,7 +188,7 @@ m=\log\left(1+\lVert\mathbf{F}\rVert\right),\qquad
 ```powershell
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # 或对应 CUDA 版本
 pip install -r requirements.txt
-python -m pytest                                                      # 44 项测试
+python -m pytest                                                      # 48 项测试
 ```
 
 ```powershell
@@ -203,7 +225,7 @@ src/surgintent/
   hardware/         六维力传感器协议（串口/UDP/回放）
   control/          机械臂抽象（Diana/Mock）、意图控制器、力驱动轨迹跟随
 scripts/            训练、实验调度、重评估、汇总、作图、延迟、演示
-tests/              44 项单元测试（协议、因果性、划分、特征、训练/部署一致性、控制）
+tests/              48 项单元测试（协议、因果性、划分、特征、辅助任务、HMM、训练/部署一致性、控制）
 results/            汇总表（tables.md、*.csv）
 docs/               技术报告、图表
 ```

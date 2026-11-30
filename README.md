@@ -16,7 +16,7 @@
 |---|---|
 | 🧭 **物理先验输入表示** | 把力方向、对数力幅和"主导轴 + 0.5 N"规则先验作为网络输入，网络只需学习规则什么时候会判错（真实手力存在跨轴耦合）。该表示对 6 种深度模型都有效（Macro-F1 +0.9 到 +1.9 pp），动作起止阶段的准确率从约 70% 提高到约 90% |
 | 🧠 **DualBranch-Fusion** | 因果卷积 Stem + Bi-LSTM 时序分支 + LSTM/Transformer 全局分支 + 门控融合，以不确定性加权的多任务损失同时学习意图分类与交互力预测；5 折交叉验证 **Macro-F1 96.81%，准确率 97.28%** |
-| 📊 **严格评估** | 两个采集会话合并、按整条录制分层的 5 折交叉验证；规则法与 5 种深度基线使用同一协议，报告均值 ± 标准差与逐折配对检验；模型选择只使用从训练部分划出的验证录制 |
+| 📊 **严格评估** | 两个采集会话合并、按整条录制划分的 5 折交叉验证（[协议说明](#评估协议5-折录制级交叉验证)）；规则法与 5 种深度基线使用同一协议，报告均值 ± 标准差与逐折配对检验；模型选择只使用从训练部分划出的验证录制 |
 | ⏱️ **提前预测** | 预测 50 / 100 / 200 ms 之后的意图，深度模型比规则法高 7.5–8.6 个百分点 |
 | 🤖 **完整系统** | 传感器协议解析、与离线推理逐位一致的流式预测器、物理引导再分类、故障安全的随动控制、B 样条力驱动轨迹跟随；`MockRobot` 让整套系统无需硬件即可运行；44 项单元测试与 CI |
 
@@ -24,27 +24,59 @@
 
 <p align="center"><img src="docs/figures/architecture.png" width="940"></p>
 
-1. **物理先验特征**：原始六维 $\mathbf x_t$，加上平滑力方向 $\mathbf u=\mathbf F/\sqrt{\lVert\mathbf F\rVert^2+\varepsilon^2}$、对数力幅 $\log(1+\lVert\mathbf F\rVert)$ 和规则先验 $\mathrm{onehot}(r_t)$，共 17 维。规则 $r_t$ 是"主导轴方向，且合力分量超过 0.5 N"。
-2. **共享 Stem**：线性投影 → 因果卷积（$k=5$，残差 + LayerNorm）→ 正弦位置编码。
-3. **双分支**：时序分支用 Bi-LSTM 捕捉双向局部动态；全局分支用 LSTM + 2 层 Transformer + 注意力池化建模长程依赖与力的演化趋势。
-4. **门控融合 + 分类头**：$\mathbf a=\sigma(W[\mathbf z_t;\mathbf z_g])$，$\mathbf z=\mathbf a\odot\mathbf z_t+(1-\mathbf a)\odot\mathbf z_g$，输出 7 类意图。
-5. **回归头（辅助任务）**：预测下一时刻六维力的增量，再与最后一帧相加（残差连接）。
-6. **训练目标**：不确定性加权多任务损失 $\mathcal L=e^{-s_c}\mathcal L_{\mathrm{CE}}+s_c+\tfrac12\big(e^{-s_r}\mathcal L_{\mathrm{SmoothL1}}+s_r\big)$，$s_c,s_r$ 可学习。
+**① 物理先验特征**：在原始六维信号 $`\mathbf{x}_t`$ 之外，再计算三类特征，共 17 维：
+
+```math
+\mathbf{u}=\frac{\mathbf{F}}{\sqrt{\lVert\mathbf{F}\rVert^{2}+\varepsilon^{2}}},\qquad
+m=\log\left(1+\lVert\mathbf{F}\rVert\right),\qquad
+\mathbf{r}=\mathrm{onehot}(r_t)
+```
+
+其中 $`\mathbf{u}`$ 是平滑的施力方向，$`m`$ 是对数力幅，$`r_t`$ 是规则先验：受力最大的轴及其方向，若三个力分量都小于 0.5 N 则为 STOP。
+
+**② 共享 Stem**：线性投影 → 因果卷积（卷积核 5，残差 + LayerNorm）→ 正弦位置编码。
+
+**③ 双分支**：时序分支用 Bi-LSTM 捕捉双向局部动态，得到 $`\mathbf{z}_t`$；全局分支用 LSTM + 2 层 Transformer + 注意力池化建模长程依赖与力的演化趋势，得到 $`\mathbf{z}_g`$。
+
+**④ 门控融合 + 分类头**：按样本自适应地混合两个分支，再输出 7 类意图：
+
+```math
+\mathbf{a}=\sigma\left(W\,[\mathbf{z}_t;\mathbf{z}_g]\right),\qquad
+\mathbf{z}=\mathbf{a}\odot\mathbf{z}_t+(1-\mathbf{a})\odot\mathbf{z}_g
+```
+
+**⑤ 回归头（辅助任务）**：预测下一时刻六维力的增量，再与最后一帧相加（残差连接）。
+
+**⑥ 训练目标**：不确定性加权多任务损失，$`s_c`$、$`s_r`$ 为可学习参数，用于自动平衡分类与回归两个任务：
+
+```math
+\mathcal{L}=e^{-s_c}\,\mathcal{L}_{\mathrm{CE}}+s_c+\frac{1}{2}\left(e^{-s_r}\,\mathcal{L}_{\mathrm{SmoothL1}}+s_r\right)
+```
 
 **为什么要加规则先验**：STOP 与动作起止边界由 0.5 N 阈值定义，而方向标签反映的是操作者的真实意图，与受力最大的轴并不总是一致。
 把规则的判断直接告诉网络后，网络不必从数据中拟合阈值边界，只需要学习规则在跨轴耦合时的修正。
 
 ## 主要结果
 
-### 1. 基准对比（5 折录制级交叉验证）
+### 评估协议：5 折录制级交叉验证
+
+数据共 102 条拖动录制，来自两次采集，每条录制是一次连续的拖动操作（数千帧）。评估方式如下：
+
+1. **按录制划分**：把 102 条录制分成 5 份（每份约 20 条），每份中两次采集、6 个方向的录制比例都与总体保持一致。
+2. **轮流测试**：每次用其中 4 份训练、剩下 1 份测试，共进行 5 次，使每条录制都恰好被测试一次。
+3. **汇总**：表中给出 5 次测试结果的均值 ± 标准差；"更好的次数"统计的是 5 次测试中有几次 DualBranch-Fusion 更好，并给出配对 t 检验的 p 值。
+
+以整条录制为单位划分，而不是随机打乱窗口，是为了避免同一条录制中高度相似的相邻窗口同时出现在训练集和测试集，导致结果虚高。早停和模型选择使用从训练部分再划出的验证录制，测试那 1 份不参与任何调参。
+
+### 1. 基准对比
 
 <p align="center"><img src="docs/figures/benchmark.png" width="820"></p>
 
 所有深度模型都使用相同的物理先验特征和训练协议，因此差异只来自网络结构。
 
-| 方法 | 参数量 | Acc (%) | Macro-F1 (%) | 过渡区 Acc (%) | 与 DualBranch-Fusion 逐折比较 |
+| 方法 | 参数量 | Acc (%) | Macro-F1 (%) | 过渡区 Acc (%) | DualBranch-Fusion 更好的次数（5 次中）、差值、p 值 |
 |---|---|---|---|---|---|
-| 规则法（主导轴，0.5 N） | 0 | 92.13 ± 1.67 | 88.38 ± 1.85 | 88.03 | 5/5 折胜出，+8.44 pp，p = 0.001 |
+| 规则法（主导轴，0.5 N） | 0 | 92.13 ± 1.67 | 88.38 ± 1.85 | 88.03 | 5/5，+8.44 pp，p = 0.001 |
 | MLP | 274 k | 97.13 ± 1.64 | 96.74 ± 1.77 | 88.30 | 4/5，+0.07 |
 | TCN | 96 k | 97.20 ± 1.54 | 96.76 ± 1.74 | 88.40 | 3/5，+0.05 |
 | LSTM | 226 k | 96.87 ± 1.68 | 96.43 ± 1.85 | 84.33 | 5/5，+0.38，p = 0.04 |
@@ -52,7 +84,7 @@
 | Transformer | 417 k | 97.14 ± 1.64 | 96.72 ± 1.79 | 89.33 | 3/5，+0.09 |
 | **DualBranch-Fusion** | 764 k | **97.28 ± 1.45** | **96.81 ± 1.69** | **89.63** | – |
 
-* **学习方法明显优于规则法**：Macro-F1 高 8.4 pp，5 折全部胜出。规则法在 Y- 上的召回率只有 38.9%（操作者推 Y- 时往往伴随更大的 +Fz），学习方法达到 99%。
+* **学习方法明显优于规则法**：Macro-F1 高 8.4 pp，5 次测试全部更好。规则法在 Y- 上的召回率只有 38.9%（操作者推 Y- 时往往伴随更大的 +Fz），学习方法达到 99%。
 * DualBranch-Fusion 的均值最高、方差最小；加入物理先验特征后，各网络结构之间的差距在 0.4 pp 以内，相对 TCN、MLP、Transformer 并不显著。部署时，**TCN（9.6 万参数）是性价比最高的选择**。
 
 <p align="center"><img src="docs/figures/confusion_matrices.png" width="760"></p>
@@ -72,7 +104,7 @@
 
 物理先验特征让每一种模型都获得提升，并把动作起止阶段（标签变化前后 50 帧）的准确率提高了 18–23 pp，使学习方法在这一指标上也超过规则法。只使用原始输入时，DualBranch-Fusion 在 8 种方法中 Macro-F1 最高（95.91%，见 [results/raw_input.csv](results/raw_input.csv)）。
 
-### 3. 消融实验（原始输入，fold 0–2）
+### 3. 消融实验（原始输入，5 折中的前 3 折）
 
 <p align="center"><img src="docs/figures/ablation.png" width="560"></p>
 
@@ -80,7 +112,7 @@
 * 窗口 8 → 32 → 64 依次变好；32 帧在精度和计算量之间取得平衡。3 帧窗口 + MinMax 归一化 + 固定损失权重的普通双分支网络低 1.24 pp。
 * 幅值/噪声增强在合并两个会话训练时没有帮助（−0.76），因此最终配置不使用增强。
 
-### 4. 提前意图预测（fold 0–2）
+### 4. 提前意图预测（5 折中的前 3 折）
 
 <p align="center"><img src="docs/figures/early_prediction.png" width="560"></p>
 
@@ -161,7 +193,7 @@ python scripts/reevaluate.py; python scripts/aggregate.py; python scripts/make_f
 ```
 configs/            YAML 配置（default / dualbranch_fusion / synthetic；_base_ 继承 + 命令行 --set 覆盖）
 data/               数据说明；data/raw/（不公开）、data/synthetic/（脚本生成）
-checkpoints/        DualBranch-Fusion 与 TCN 的示例权重（fold 0）
+checkpoints/        DualBranch-Fusion 与 TCN 的示例权重（第 1 折训练所得）
 src/surgintent/
   data/             读取、录制级划分、预处理（随 checkpoint 序列化）、GPU 滑窗数据集与增强
   models/           DualBranch-Fusion、物理先验特征、DualBranch 与 5 个深度基线 + 规则法

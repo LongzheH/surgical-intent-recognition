@@ -23,6 +23,8 @@ SurgIntent recognises the operator's intent – STOP, X±, Y±, Z± (drill in/ou
 
 ## Results (5-fold recording-level CV)
 
+The 102 recordings are split into 5 groups (stratified by session and direction); each model is trained on 4 groups and tested on the remaining one, 5 times, so every recording is tested exactly once. Splitting by whole recording keeps overlapping windows of one recording out of both train and test. Numbers are mean ± std over the 5 test folds.
+
 | Method | Acc (%) | Macro-F1 (%) | Transition acc (%) |
 |---|---|---|---|
 | Rule (dominant axis, 0.5 N) | 92.13 ± 1.67 | 88.38 ± 1.85 | 88.03 |

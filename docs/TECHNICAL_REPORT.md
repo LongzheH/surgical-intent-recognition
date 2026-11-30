@@ -5,10 +5,10 @@
 ## 1. 问题定义
 
 医生握住安装在机械臂末端的手柄拖动器械。KWR46A 六维力传感器位于手柄与工具端之间，以 1 kHz 采样输出
-$\mathbf{w}_t=[F_x,F_y,F_z,M_x,M_y,M_z]$。目标是根据过去 $W$ 帧 $\mathbf{X}_t=\mathbf{w}_{t-W+1:t}$ 同时完成：
+$`\mathbf{w}_t=[F_x,F_y,F_z,M_x,M_y,M_z]`$。目标是根据过去 $`W`$ 帧 $`\mathbf{X}_t=\mathbf{w}_{t-W+1:t}`$ 同时完成：
 
-* **意图分类**：$\hat y_{t+h}\in\{\text{STOP},X^\pm,Y^\pm,Z^\pm\}$。$h=0$ 时识别当前意图，$h>0$ 时**提前预测** $h$ ms 之后的意图；
-* **交互力预测**：$\hat{\mathbf{w}}_{t+\max(h,1)}$，作为辅助任务，同时可作为控制层的前馈信息。
+* **意图分类**：$`\hat y_{t+h}\in\{\text{STOP},X^\pm,Y^\pm,Z^\pm\}`$。$`h=0`$ 时识别当前意图，$`h>0`$ 时**提前预测** $`h`$ ms 之后的意图；
+* **交互力预测**：$`\hat{\mathbf{w}}_{t+\max(h,1)}`$，作为辅助任务，同时可作为控制层的前馈信息。
 
 识别结果先经过物理引导的再分类，转换为 12 种面向控制的状态（小力/大力拖动、进钻/退钻、异常），再驱动 Diana 7 Med 机械臂随动，或沿规划轨迹做力驱动跟随。
 
@@ -23,10 +23,10 @@ $\mathbf{w}_t=[F_x,F_y,F_z,M_x,M_y,M_z]$。目标是根据过去 $W$ 帧 $\mathb
 
 ### 3.1 数据管线（`surgintent.data`）
 
-* **因果中值滤波**（$k=3$，只用当前和过去的帧）后做**固定物理尺度归一化**（力 /2 N，力矩 /0.5 N·m），不依赖数据统计量。`Preprocessor` 随权重一起序列化，在线推理调用同一个对象。
+* **因果中值滤波**（$`k=3`$，只用当前和过去的帧）后做**固定物理尺度归一化**（力 /2 N，力矩 /0.5 N·m），不依赖数据统计量。`Preprocessor` 随权重一起序列化，在线推理调用同一个对象。
 * **GPU 常驻滑窗数据集**：所有录制拼接成一个张量，用索引运算按需取窗口，比 Python `Dataset` 快约 50 倍。
-* **可选的保持标签语义的幅值增强**：只对窗口内全部帧和目标帧都处于有效状态的样本施加对数均匀增益 $g\sim\mathrm{LogU}(1,6)$，放大后仍高于阈值，标签不变；另加零偏漂移和白噪声。
-* **评估协议**：两个会话合并，按 (会话, 方向) 分层、以整条录制为单位做 5 折交叉验证，同一条录制的重叠窗口不会同时出现在训练集和测试集。验证集同样按录制从训练部分划出，用于早停和模型选择。
+* **可选的保持标签语义的幅值增强**：只对窗口内全部帧和目标帧都处于有效状态的样本施加对数均匀增益 $`g\sim\mathrm{LogU}(1,6)`$，放大后仍高于阈值，标签不变；另加零偏漂移和白噪声。
+* **评估协议（5 折录制级交叉验证）**：两个会话的 102 条录制合并后分成 5 份，每份中各会话、各方向的录制比例与总体一致；每次用 4 份训练、1 份测试，共 5 次，每条录制恰好被测试一次，报告 5 次结果的均值 ± 标准差。以整条录制为单位划分，同一条录制的重叠窗口不会同时出现在训练集和测试集。验证集同样按录制从训练部分划出，用于早停和模型选择。
 
 ### 3.2 物理先验特征（`models/features.py`）
 
@@ -35,8 +35,8 @@ $\mathbf{w}_t=[F_x,F_y,F_z,M_x,M_y,M_z]$。目标是根据过去 $W$ 帧 $\mathb
 | 名称 | 定义 | 维度 | 作用 |
 |---|---|---|---|
 | raw | 归一化的六维力/力矩 | 6 | 原始信息 |
-| dir | $\mathbf{u}=\mathbf{F}/\sqrt{\lVert\mathbf{F}\rVert^2+\varepsilon^2}$，$\varepsilon=0.1$ N | 3 | 与幅值无关的施力方向，小力时平滑趋零 |
-| logmag | $\log(1+\lVert\mathbf{F}\rVert)$ | 1 | 压缩幅值的动态范围 |
+| dir | $`\mathbf{u}=\mathbf{F}/\sqrt{\lVert\mathbf{F}\rVert^2+\varepsilon^2}`$，$`\varepsilon=0.1`$ N | 3 | 与幅值无关的施力方向，小力时平滑趋零 |
+| logmag | $`\log(1+\lVert\mathbf{F}\rVert)`$ | 1 | 压缩幅值的动态范围 |
 | rule | 逐帧"主导轴 + 0.5 N"规则的 one-hot | 7 | 注入标注先验，网络只需学习规则的修正 |
 
 只用 dir 或只用 rule 都没有带来提升，两者组合才有效：规则 one-hot 提供离散的边界信息，连续的方向和幅值让网络能判断何时应该推翻规则。仓库中还实现了力的差分（diff）和窗口内归一化（winnorm）两种特征，在验证集上没有带来提升，未用于最终配置。
@@ -47,18 +47,20 @@ $\mathbf{w}_t=[F_x,F_y,F_z,M_x,M_y,M_z]$。目标是根据过去 $W$ 帧 $\mathb
 
 | 模块 | 设计 | 动机 |
 |---|---|---|
-| 共享 Stem | Linear 17→128，因果 Conv1d（$k=5$）+ 残差 + LayerNorm，正弦位置编码 | 提取力的变化率等局部特征，有助于在力越过阈值前识别动作起始 |
-| 时序分支 | Bi-LSTM（64×2），取两个方向的末状态 $\mathbf z_t$ | 双向局部动态 |
-| 全局分支 | LSTM(128) → 2 层 Pre-LN Transformer（4 头，FFN 512）→ 注意力池化 $\mathbf z_g$ | 长程依赖与力的演化趋势 |
-| 门控融合 | $\mathbf a=\sigma(W[\mathbf z_t;\mathbf z_g])$，$\mathbf z=\mathbf a\odot\mathbf z_t+(1-\mathbf a)\odot\mathbf z_g$ | 让回归任务塑造的全局特征参与意图分类 |
+| 共享 Stem | Linear 17→128，因果 Conv1d（$`k=5`$）+ 残差 + LayerNorm，正弦位置编码 | 提取力的变化率等局部特征，有助于在力越过阈值前识别动作起始 |
+| 时序分支 | Bi-LSTM（64×2），取两个方向的末状态 $`\mathbf z_t`$ | 双向局部动态 |
+| 全局分支 | LSTM(128) → 2 层 Pre-LN Transformer（4 头，FFN 512）→ 注意力池化 $`\mathbf z_g`$ | 长程依赖与力的演化趋势 |
+| 门控融合 | $`\mathbf a=\sigma(W[\mathbf z_t;\mathbf z_g])`$，$`\mathbf z=\mathbf a\odot\mathbf z_t+(1-\mathbf a)\odot\mathbf z_g`$ | 让回归任务塑造的全局特征参与意图分类 |
 | 分类头 | LayerNorm → Dropout → Linear(128→7) | LayerNorm 在 batch=1 的流式推理中稳定 |
 | 回归头 | LN → Linear → GELU → Linear(128→6)，与最后一帧残差相加 | 预测力的增量，而非绝对值 |
 
 **损失**：不确定性加权多任务损失（Kendall et al., 2018）
 
-$$\mathcal L=e^{-s_c}\,\mathcal L_{\mathrm{CE}}+s_c+\tfrac12\big(e^{-s_r}\,\mathcal L_{\mathrm{SmoothL1}}+s_r\big),$$
+```math
+\mathcal L=e^{-s_c}\,\mathcal L_{\mathrm{CE}}+s_c+\tfrac12\big(e^{-s_r}\,\mathcal L_{\mathrm{SmoothL1}}+s_r\big)
+```
 
-其中 $\mathcal L_{\mathrm{CE}}$ 为类别均衡加权、标签平滑 0.05 的交叉熵，$s_c,s_r$ 可学习，用于自动平衡两个任务。
+其中 $`\mathcal L_{\mathrm{CE}}`$ 为类别均衡加权、标签平滑 0.05 的交叉熵，$`s_c,s_r`$ 可学习，用于自动平衡两个任务。
 
 ### 3.4 物理引导再分类与时序决策（`postprocess/`）
 
@@ -82,8 +84,8 @@ $$\mathcal L=e^{-s_c}\,\mathcal L_{\mathrm{CE}}+s_c+\tfrac12\big(e^{-s_r}\,\math
 |---|---|
 | 协议 | 两会话合并的 5 折录制级交叉验证；每折从训练部分按录制每类留 2 条作验证集 |
 | 训练 | AdamW，lr 1e-3，warmup + 余弦退火，batch 1024，bf16 AMP，最多 15 epoch，验证集 Macro-F1 早停（patience 5）；训练窗口步长 3，测试步长 1 |
-| 输入 | 窗口 $W=32$（≈ 32 ms），所有学习方法相同；规则法只用当前帧 |
-| 指标 | Acc、Macro-F1、过渡区准确率（标签变化前后 50 帧内）、起始检测延迟（前面至少 200 帧静止的动作起始点；负值 = 提前）、力预测技能分数 $1-\mathrm{MSE}/\mathrm{MSE}_{\text{persist}}$ |
+| 输入 | 窗口 $`W=32`$（≈ 32 ms），所有学习方法相同；规则法只用当前帧 |
+| 指标 | Acc、Macro-F1、过渡区准确率（标签变化前后 50 帧内）、起始检测延迟（前面至少 200 帧静止的动作起始点；负值 = 提前）、力预测技能分数 $`1-\mathrm{MSE}/\mathrm{MSE}_{\text{persist}}`$ |
 | 硬件 | RTX 5060 Laptop GPU |
 
 ### 4.1 基准对比
@@ -117,7 +119,7 @@ $$\mathcal L=e^{-s_c}\,\mathcal L_{\mathrm{CE}}+s_c+\tfrac12\big(e^{-s_r}\,\math
 
 对 DualBranch-Fusion，去掉增强（原始输入）为 96.49%，再加入特征为 96.81%；过渡区准确率的提升（+19 pp）几乎全部来自特征。原始输入下，DualBranch-Fusion 在 8 种方法（含普通双分支网络 DualBranch，95.30%）中 Macro-F1 最高。
 
-### 4.3 消融（原始输入，fold 0–2，与完整模型的 Macro-F1 差，单位 pp）
+### 4.3 消融（原始输入，5 折中的前 3 折，与完整模型的 Macro-F1 差，单位 pp）
 
 | 变体 | ΔMacro-F1 | 解读 |
 |---|---|---|
@@ -133,7 +135,7 @@ $$\mathcal L=e^{-s_c}\,\mathcal L_{\mathrm{CE}}+s_c+\tfrac12\big(e^{-s_r}\,\math
 
 ### 4.4 提前预测与力预测
 
-| Macro-F1 (%)，fold 0–2 | h = 0 | h = 50 | h = 100 | h = 200 |
+| Macro-F1 (%)，5 折中的前 3 折 | h = 0 | h = 50 | h = 100 | h = 200 |
 |---|---|---|---|---|
 | 规则法 | 87.22 | 86.05 | 85.28 | 83.71 |
 | TCN | 95.40 | 94.46 | 93.62 | 92.10 |

@@ -1,0 +1,8 @@
+vs,ΔMacro-F1 (pp),folds won,paired t p
+"Rule (dominant axis, 0.5 N)",+8.44,5/5,0.001
+MLP,+0.07,4/5,0.295
+TCN,+0.05,3/5,0.464
+LSTM,+0.38,5/5,0.037
+Bi-LSTM,+0.40,5/5,0.150
+Transformer,+0.09,3/5,0.414
+"DualBranch-Fusion (raw input, no aug.)",+0.32,4/5,0.529

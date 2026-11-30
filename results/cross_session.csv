@@ -1,0 +1,17 @@
+direction,model,n,Acc (%),Macro-F1 (%)
+s1_to_s2,DualBranch,2,84.72 ± 3.49,75.66 ± 6.29
+s1_to_s2,**DualBranch-Fusion**,2,74.09 ± 3.43,57.59 ± 6.94
+s1_to_s2,DualBranch-Fusion (raw input),2,89.68 ± 3.26,84.19 ± 5.91
+s1_to_s2,"DualBranch-Fusion (raw input, no aug.)",2,91.92 ± 1.14,87.89 ± 1.68
+s1_to_s2,LSTM,2,84.41 ± 1.84,75.98 ± 3.72
+s1_to_s2,"Rule (dominant axis, 0.5 N)",1,98.50 ± 0.00,97.96 ± 0.00
+s1_to_s2,TCN + features,2,77.85 ± 2.79,65.08 ± 3.14
+s1_to_s2,Transformer,2,82.98 ± 2.20,72.05 ± 3.52
+s2_to_s1,DualBranch,2,62.39 ± 1.13,57.24 ± 1.31
+s2_to_s1,**DualBranch-Fusion**,2,84.24 ± 0.48,78.45 ± 1.01
+s2_to_s1,DualBranch-Fusion (raw input),2,61.25 ± 3.06,53.56 ± 0.41
+s2_to_s1,"DualBranch-Fusion (raw input, no aug.)",2,64.36 ± 3.27,57.38 ± 0.14
+s2_to_s1,LSTM,2,59.27 ± 3.38,52.77 ± 4.86
+s2_to_s1,"Rule (dominant axis, 0.5 N)",1,86.18 ± 0.00,81.30 ± 0.00
+s2_to_s1,TCN + features,2,85.57 ± 0.26,80.72 ± 0.20
+s2_to_s1,Transformer,2,68.32 ± 3.06,60.75 ± 5.74

@@ -1,0 +1,13 @@
+# DualBranch-Fusion with physics-informed input features (main configuration).
+# Usage:
+#   python scripts/train.py --config configs/dualbranch_fusion.yaml --set data.fold=0
+_base_: default.yaml
+name: dualbranch_fusion
+
+model:
+  name: dualbranch_fusion
+  hidden_dim: 128
+  features: [raw, dir, logmag, rule]   # physics-informed input lift (6 -> 17 channels)
+
+augment:
+  enabled: false   # amplitude augmentation did not help on validation data

@@ -1,0 +1,60 @@
+# SurgIntent – Force-based Surgeon Intention Recognition
+
+[中文 README](README.md)
+
+A surgeon guides a robot-held orthopedic tool by hand. From the 6-axis force/torque signal (1 kHz) at the handle,
+SurgIntent recognises the operator's intent – STOP, X±, Y±, Z± (drill in/out) – and drives a Diana 7 Med arm
+(intent-following or force-guided B-spline trajectory following).
+
+<p align="center"><img src="docs/figures/architecture.png" width="940"></p>
+
+## Highlights
+
+* **Physics-informed input representation** – smooth force direction, log-magnitude and a one-hot of the
+  dominant-axis / 0.5 N rule are fed to the network, which then only learns *when the rule is wrong*
+  (cross-axis coupling of real hand forces). It helps every architecture (+0.9 to +1.9 pp Macro-F1) and raises
+  onset/release ("transition") accuracy from ~70 % to ~90 %.
+* **DualBranch-Fusion** – causal-conv stem, Bi-LSTM temporal branch, LSTM + Transformer global branch,
+  gated fusion, uncertainty-weighted multi-task loss (intent + next-wrench forecast).
+* **Rigorous evaluation** – recording-level stratified 5-fold CV over two recording sessions, a rule baseline and
+  five deep baselines under one protocol, paired per-fold tests; model selection on held-out validation recordings.
+* **Full stack** – sensor protocol parser, streaming predictor bit-identical to offline inference, physics-guided
+  re-classification, fail-safe controller, mock robot for hardware-free demos; 44 unit tests and CI.
+
+## Results (5-fold recording-level CV)
+
+| Method | Acc (%) | Macro-F1 (%) | Transition acc (%) |
+|---|---|---|---|
+| Rule (dominant axis, 0.5 N) | 92.13 ± 1.67 | 88.38 ± 1.85 | 88.03 |
+| MLP + features | 97.13 ± 1.64 | 96.74 ± 1.77 | 88.30 |
+| TCN + features | 97.20 ± 1.54 | 96.76 ± 1.74 | 88.40 |
+| Transformer + features | 97.14 ± 1.64 | 96.72 ± 1.79 | 89.33 |
+| **DualBranch-Fusion** | **97.28 ± 1.45** | **96.81 ± 1.69** | **89.63** |
+
+DualBranch-Fusion beats the rule baseline on 5/5 folds (+8.4 pp, p = 0.001). With the physics-informed features,
+differences between deep architectures are within 0.4 pp and not significant – the representation carries most of
+the gain, and the 96 k-parameter TCN is the most cost-effective deployment choice.
+Full tables: [results/tables.md](results/tables.md); technical report (Chinese): [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md).
+
+## Quick start
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # or your CUDA build
+pip install -r requirements.txt
+python -m pytest -q
+python scripts/make_synthetic_data.py                                 # synthetic data in the real format
+python scripts/train.py --config configs/synthetic.yaml --set data.fold=0
+python scripts/run_realtime.py --ckpt checkpoints/dualbranch_fusion_fold0.pt --decision-every 5   # no hardware needed
+```
+
+## Data
+
+The 102 lab recordings (~1.06 M frames, two sessions) are **not public**; their description and statistics are in
+[data/README.md](data/README.md), and all reported numbers are stored in `results/`. A generator for synthetic data in
+the identical format lets you run tests, training, evaluation and the streaming demo end to end.
+With the original data in `data/raw/`, `scripts/benchmark.py` reproduces every experiment.
+The vendor robot SDK (DianaApi) is not redistributed.
+
+## License
+
+MIT – see [LICENSE](LICENSE).

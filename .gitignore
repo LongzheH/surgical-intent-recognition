@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.idea/
+.vscode/
+*.egg-info/
+
+# training outputs (large); keep the aggregated results/ and docs/figures/
+runs/
+runs_*.log
+
+# vendor SDK binaries are not redistributed
+DianaApi/
+*.dll
+
+# lab recordings are not public (see data/README.md); synthetic data is generated on demand
+data/raw/
+data/synthetic/
+# personal notes, kept locally
+docs/RESUME_AND_INTERVIEW.md
+
+# demo outputs (README uses the copies in docs/figures/)
+results/realtime_demo/
+results/trajectory_demo.png
+docs/DEVELOPMENT_LOG.md

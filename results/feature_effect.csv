@@ -1,0 +1,7 @@
+model,Macro-F1 raw input,Macro-F1 + features,Δ,Transition raw input,Transition + features
+MLP,95.47,96.74,+1.26,65.25,88.30
+TCN,95.67,96.76,+1.09,69.48,88.40
+LSTM,94.53,96.43,+1.89,62.65,84.33
+Bi-LSTM,95.39,96.41,+1.02,67.40,85.17
+Transformer,95.00,96.72,+1.72,68.93,89.33
+DualBranch-Fusion (raw input),95.91,96.81,+0.90,70.37,89.63

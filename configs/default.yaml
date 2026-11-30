@@ -1,0 +1,48 @@
+# Base configuration. Every experiment config inherits from this file via `_base_`.
+name: default
+seed: 0
+device: auto
+
+data:
+  # protocol "cv": pool both sessions, recording-level stratified k-fold (main benchmark)
+  # protocol "cross_session": train on train_root, test on test_root (domain-shift stress test)
+  protocol: cv
+  roots: [data/raw/session1, data/raw/session2]
+  k_folds: 5
+  fold: 0
+  split_seed: 0
+  train_root: data/raw/session1   # session 1: light, axis-coupled forces (~0.8 N)
+  test_root: data/raw/session2    # session 2: firmer, cleaner forces (~2-5 N)
+  window: 32          # input frames (~32 ms @ 1 kHz)
+  horizon: 0          # 0 = recognise current intent, >0 = predict intent `horizon` frames ahead
+  train_stride: 3
+  val_stride: 4
+  test_stride: 1
+  val_per_class: 2    # whole recordings per class held out from session 1 for model selection
+  preprocess:
+    scaler: fixed     # fixed | standard | minmax
+    median_kernel: 3
+
+augment:
+  enabled: true
+  gain_max: 6.0
+  gain_prob: 0.5
+  noise_std: 0.01
+  bias_std: 0.02
+
+model:
+  name: dualbranch_fusion
+  hidden_dim: 128
+
+train:
+  epochs: 15
+  batch_size: 1024
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  warmup_ratio: 0.05
+  grad_clip: 1.0
+  patience: 5
+  amp: true
+  loss_mode: uncertainty
+  label_smoothing: 0.05
+  class_balance: true

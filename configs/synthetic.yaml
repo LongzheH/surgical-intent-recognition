@@ -1,0 +1,14 @@
+# Run the full pipeline on the synthetic dataset (python scripts/make_synthetic_data.py).
+# Results on synthetic data are only a smoke test of the code, not of the method.
+_base_: dualbranch_fusion.yaml
+name: synthetic
+
+data:
+  roots: [data/synthetic/session1, data/synthetic/session2]
+  train_root: data/synthetic/session1
+  test_root: data/synthetic/session2
+  k_folds: 3
+  val_per_class: 1
+
+train:
+  epochs: 3

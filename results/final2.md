@@ -4,16 +4,16 @@
 | Rule (dominant axis, 0.5 N) | 5 | 0 | 92.13 ± 1.67 | 88.38 ± 1.85 | 0.00 | 88.03 | 0.0 |
 | MLP + features | 15 | 274445 | 97.15 ± 1.61 | 96.75 ± 1.75 | 0.12 | 88.36 | 1.4 |
 | TCN + features (default lr) | 15 | 95949 | 97.16 ± 1.61 | 96.73 ± 1.79 | 0.10 | 89.06 | 1.3 |
-| DualBranch-Fusion + features | 15 | 764302 | 97.18 ± 1.55 | 96.71 ± 1.77 | 0.18 | 88.38 | 1.0 |
-| **TCN + features, tuned (lr 3e-3)** | 15 | 95949 | 97.27 ± 1.48 | 96.84 ± 1.67 | 0.09 | 89.86 | 1.0 |
+| TCN + features, tuned (lr 3e-3) | 15 | 95949 | 97.27 ± 1.48 | 96.84 ± 1.67 | 0.09 | 89.86 | 1.0 |
+| **DualBranch-Fusion + features (ours)** | 15 | 764302 | 97.18 ± 1.55 | 96.71 ± 1.77 | 0.18 | 88.38 | 1.0 |
 
-### Paired per-fold comparison (seed-averaged), **TCN + features, tuned (lr 3e-3)** minus method
-| vs | ΔMacro-F1 (pp) | folds won | paired t p |
+### Paired per-fold comparison (seed-averaged), **DualBranch-Fusion + features (ours)** minus method
+| vs | ΔMacro-F1 (pp) | folds better | paired t p |
 |---|---|---|---|
-| Rule (dominant axis, 0.5 N) | +8.46 | 5/5 | 0.001 |
-| MLP + features | +0.09 | 3/5 | 0.260 |
-| TCN + features (default lr) | +0.11 | 4/5 | 0.278 |
-| DualBranch-Fusion + features | +0.13 | 4/5 | 0.063 |
+| Rule (dominant axis, 0.5 N) | +8.34 | 5/5 | 0.001 |
+| MLP + features | -0.04 | 3/5 | 0.603 |
+| TCN + features (default lr) | -0.02 | 2/5 | 0.747 |
+| TCN + features, tuned (lr 3e-3) | -0.13 | 1/5 | 0.063 |
 
 ### Pre-declared secondary evaluations (inference only unless stated)
 

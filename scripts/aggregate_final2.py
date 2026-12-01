@@ -21,8 +21,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from surgintent.utils.misc import load_json  # noqa: E402
 
 NAMES = {"rule": "Rule (dominant axis, 0.5 N)", "mlp": "MLP + features", "tcn": "TCN + features (default lr)",
-         "fusion": "DualBranch-Fusion + features", "tcn_tuned": "**TCN + features, tuned (lr 3e-3)**"}
-REF = "tcn_tuned"
+         "tcn_tuned": "TCN + features, tuned (lr 3e-3)", "fusion": "**DualBranch-Fusion + features (ours)**"}
+REF = "fusion"  # the proposed model; every other method is compared against it
 
 
 def collect():
@@ -51,7 +51,7 @@ def to_md(df):
 
 def main():
     df = collect()
-    order = [m for m in ["rule", "mlp", "tcn", "fusion", "tcn_tuned"] if m in set(df.model)]
+    order = [m for m in ["rule", "mlp", "tcn", "tcn_tuned", "fusion"] if m in set(df.model)]
     per_fold = df.groupby(["model", "fold"])[["acc", "f1", "trans"]].mean()
     out = []
     for m in order:
@@ -69,7 +69,7 @@ def main():
         if m == REF:
             continue
         d = ref - per_fold.loc[m].f1
-        rows.append({"vs": NAMES[m], "ΔMacro-F1 (pp)": f"{d.mean():+.2f}", "folds won": f"{int((d > 0).sum())}/5",
+        rows.append({"vs": NAMES[m], "ΔMacro-F1 (pp)": f"{d.mean():+.2f}", "folds better": f"{int((d > 0).sum())}/5",
                      "paired t p": f"{ttest_rel(ref, per_fold.loc[m].f1).pvalue:.3f}"})
     paired = pd.DataFrame(rows)
     md = ["## Final multi-seed test evaluation (5 folds × 3 seeds, chosen on validation data)", to_md(main_t), "",

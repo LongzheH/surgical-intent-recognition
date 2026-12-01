@@ -191,7 +191,7 @@ FINAL2 = {
     "mlp": FEATURE_MODELS["mlp"],
 }
 
-# recordings whose force contradicts the label on ~100 % of active frames (results/label_audit.csv)
+# recordings whose force contradicts the label on ~100 % of active frames (scripts/audit_labels.py)
 EXCLUDE = "data.exclude_train=['session1/Z-/z-8', 'session1/X+/labeled_y-4']"
 
 SESSIONS = {"s1_to_s2": ("data/raw/session1", "data/raw/session2"),

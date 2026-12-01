@@ -25,3 +25,6 @@ docs/RESUME_AND_INTERVIEW.md
 results/realtime_demo/
 results/trajectory_demo.png
 docs/DEVELOPMENT_LOG.md
+
+# per-recording audit table contains statistics of the non-public data
+results/label_audit.csv

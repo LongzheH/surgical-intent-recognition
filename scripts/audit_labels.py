@@ -50,7 +50,7 @@ def audit(recs) -> pd.DataFrame:
 def main():
     root = ROOT / "data/raw"
     if not root.exists():
-        print("data/raw is not public; published audit: results/label_audit.csv")
+        print("data/raw is not public; the audit needs the original recordings (summary: docs/TECHNICAL_REPORT.md 4.8)")
         return
     df = audit(sum((load_session(root / s) for s in ("session1", "session2")), []))
     pd.set_option("display.width", 200)
